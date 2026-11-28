@@ -264,6 +264,7 @@ function checkTyping(skip = false) {
     typingChecked = true;
     typingResults[cursor] = typingCorrect;
     input.disabled = true;
+    $("next").focus({ preventScroll: true });
     $("typing-feedback").textContent = typingCorrect
         ? `✓ ถูกต้อง! ${deck[cursor].word} ♡`
         : `✦ คำตอบที่ถูกต้อง: ${deck[cursor].word}`;
@@ -328,7 +329,7 @@ function renderCard() {
     $("examples-panel").classList.add("hidden");
     $("reveal").classList.toggle("hidden", selectedPractice === "typing");
     $("typing-panel").classList.toggle("hidden", selectedPractice !== "typing");
-    $("keyboard-hint").textContent = selectedPractice === "typing" ? "⌨️ Enter = Check / Next" : "⌨️ Space = Reveal · → = Reveal / Next";
+    $("keyboard-hint").textContent = selectedPractice === "typing" ? "⌨️ Enter = Check / Next · Space / → = Next after check" : "⌨️ Space / Enter / → = Reveal / Next";
     if (selectedPractice === "typing") {
         typingChecked = false;
         typingCorrect = false;
@@ -508,7 +509,7 @@ $("setup-practices").addEventListener("click", event => {
     if (selectedPractice === "typing") start(selectedMode);
 });
 $("typing-input").addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.isComposing) {
+    if (event.key === "Enter" && !event.isComposing && !event.repeat) {
         event.preventDefault();
         next();
     }
@@ -534,21 +535,20 @@ $("restart").addEventListener("click", () => start(gameMode));
 $("again").addEventListener("click", () => start(gameMode));
 $("next").addEventListener("click", next);
 
-// Desktop keyboard shortcuts, active only during flashcard practice.
+// Keyboard shortcuts for both practice modes.
 document.addEventListener("keydown", event => {
-    if ($("game").classList.contains("hidden") || selectedPractice === "typing") return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    if ($("game").classList.contains("hidden") || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.isComposing) return;
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
-
-    if (event.key === "ArrowRight") {
-        event.preventDefault();
-        next();
-    } else if (event.code === "Space" || event.key === " ") {
-        event.preventDefault();
-        revealAnswer();
-    }
+    const space = event.code === "Space" || event.key === " ";
+    const enter = event.key === "Enter";
+    const right = event.key === "ArrowRight";
+    if (!space && !enter && !right) return;
+    if (selectedPractice === "typing" && !typingChecked && !enter) return;
+    event.preventDefault();
+    next();
 });
 $("reveal").addEventListener("click", revealAnswer);
 $("speak").addEventListener("click", () => speakText(deck[cursor]?.word));
